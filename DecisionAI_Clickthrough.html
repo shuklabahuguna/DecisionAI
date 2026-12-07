@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>DecisionAI — Local MVP</title>
+  <style>
+    :root {
+      --ink: #17243b;
+      --muted: #72809a;
+      --line: #e6eaf1;
+      --paper: #fff;
+      --canvas: #f5f7fb;
+      --navy: #172c4e;
+      --navy2: #203c67;
+      --blue: #4775e8;
+      --blue-soft: #edf2ff;
+      --teal: #159d91;
+      --teal-soft: #e7f7f4;
+      --amber: #bf7a18;
+      --amber-soft: #fff4e3;
+      --red: #c94d5a;
+      --red-soft: #fff0f1;
+      --green: #29876a;
+      --green-soft: #e8f6ef;
+      --shadow: 0 10px 30px rgba(27, 44, 75, .06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.45 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 244px; flex: 0 0 244px; background: var(--navy); color: #d7e1f3;
+      display: flex; flex-direction: column; padding: 22px 14px 18px; min-height: 100vh;
+    }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 0 10px 25px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #76d9cb, #35a89b); color: #103c47; font-weight: 900;
+      letter-spacing: -2px; font-size: 15px;
+    }
+    .brand-name { color: white; font-weight: 750; font-size: 16px; letter-spacing: -.3px; }
+    .brand-sub { color: #9eb0ca; font-size: 10px; margin-top: 1px; }
+    .nav-label { color: #8095b4; font-size: 10px; letter-spacing: 1.15px; font-weight: 700; padding: 14px 12px 8px; text-transform: uppercase; }
+    .nav-link {
+      display: flex; width: 100%; gap: 12px; align-items: center; border: 0; background: transparent;
+      color: #b7c5d9; padding: 10px 12px; border-radius: 9px; text-align: left; margin: 2px 0;
+      transition: .15s ease;
+    }
+    .nav-link:hover { background: rgba(255,255,255,.07); color: white; }
+    .nav-link.active { background: #294770; color: white; box-shadow: inset 3px 0 #6ed2c3; }
+    .nav-ico { width: 18px; text-align: center; opacity: .9; font-size: 15px; }
+    .nav-count { margin-left: auto; font-size: 11px; background: #b53e4e; color: white; padding: 2px 7px; border-radius: 20px; }
+    .side-bottom { margin-top: auto; }
+    .pilot-card { margin: 20px 4px 12px; padding: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; }
+    .pilot-card strong { display: block; color: white; font-size: 12px; margin-bottom: 5px; }
+    .pilot-card p { margin: 0; color: #a9bad1; font-size: 11px; }
+    .pilot-dot { display: inline-block; width: 7px; height: 7px; background: #67d3a9; border-radius: 50%; margin-right: 5px; }
+    .profile { border-top: 1px solid rgba(255,255,255,.1); padding: 15px 8px 0; display: flex; gap: 9px; align-items: center; }
+    .avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: #dce8f8; color: #34547d; font-weight: 750; font-size: 11px; }
+    .profile-name { color: white; font-size: 12px; font-weight: 650; }
+    .profile-role { color: #9eb0ca; font-size: 10px; }
+    .workspace { flex: 1; min-width: 0; }
+    .topbar {
+      height: 68px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 32px; position: sticky; top: 0; z-index: 5;
+    }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb strong { color: var(--ink); font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .search { position: relative; }
+    .search input { width: 232px; border: 1px solid var(--line); background: #f9fafc; border-radius: 8px; padding: 9px 12px 9px 34px; outline: 0; color: var(--ink); font-size: 12px; }
+    .search input:focus { border-color: #9db5f5; box-shadow: 0 0 0 3px #edf2ff; }
+    .search span { position: absolute; top: 7px; left: 11px; color: #8995a8; font-size: 15px; }
+    .icon-button { position: relative; border: 1px solid var(--line); background: white; width: 36px; height: 36px; border-radius: 9px; color: #53627a; }
+    .icon-button:hover { background: #f7f9fc; }
+    .notify-dot { position: absolute; width: 7px; height: 7px; right: 7px; top: 7px; border: 1px solid white; background: var(--red); border-radius: 50%; }
+    .content { max-width: 1480px; margin: auto; padding: 28px 32px 48px; }
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .eyebrow { color: var(--teal); font-weight: 750; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+    h1 { font-size: 25px; line-height: 1.2; margin: 0; letter-spacing: -.65px; color: #1b2b47; }
+    .subtitle { color: var(--muted); margin-top: 6px; font-size: 12px; }
+    .head-actions { display: flex; gap: 9px; align-items: center; }
+    .btn { border: 1px solid #dfe5ee; background: white; color: #34445e; padding: 9px 13px; border-radius: 8px; font-size: 12px; font-weight: 650; display: inline-flex; gap: 7px; align-items: center; justify-content: center; transition: .15s ease; }
+    .btn:hover { background: #f8faff; border-color: #c9d4e5; }
+    .btn-primary { background: var(--navy2); border-color: var(--navy2); color: white; }
+    .btn-primary:hover { background: #294c7c; border-color: #294c7c; color: white; }
+    .btn-teal { color: #fff; background: var(--teal); border-color: var(--teal); }
+    .btn-teal:hover { background: #11877d; border-color: #11877d; }
+    .btn-sm { font-size: 11px; padding: 6px 9px; border-radius: 7px; }
+    .btn-link { border: 0; background: none; padding: 0; color: var(--blue); font-size: 11px; font-weight: 650; }
+    .grid { display: grid; gap: 16px; }
+    .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .metric { padding: 17px 18px 15px; min-height: 124px; }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .metric-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; font-size: 14px; background: var(--blue-soft); color: var(--blue); }
+    .metric-icon.amber { background: var(--amber-soft); color: var(--amber); }
+    .metric-icon.red { background: var(--red-soft); color: var(--red); }
+    .metric-icon.teal { background: var(--teal-soft); color: var(--teal); }
+    .metric-value { font-size: 26px; font-weight: 760; letter-spacing: -.8px; margin-top: 11px; }
+    .metric-foot { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .metric-foot .up { color: var(--green); font-weight: 700; }
+    .two-col { grid-template-columns: minmax(0, 1.65fr) minmax(275px, .85fr); margin-bottom: 16px; }
+    .card-pad { padding: 18px 19px; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .card-title { font-size: 13px; font-weight: 730; color: #25344d; }
+    .card-description { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .segmented { display: flex; gap: 2px; background: #f2f4f8; border-radius: 7px; padding: 3px; }
+    .segmented button { border: 0; background: transparent; padding: 5px 8px; border-radius: 5px; color: #78859a; font-size: 10px; }
+    .segmented button.selected { background: white; color: #34445e; box-shadow: 0 1px 3px #dce1ea; font-weight: 650; }
+    .risk-chart { height: 160px; display: flex; align-items: end; gap: 14px; padding: 4px 6px 0; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, #f1f3f7 40px); }
+    .bar-group { flex: 1; display: flex; align-items: end; justify-content: center; gap: 4px; height: 100%; position: relative; padding-bottom: 0; }
+    .bar { width: 16px; border-radius: 4px 4px 0 0; background: #d8e2fa; min-height: 10px; transition: height .25s ease; }
+    .bar.deep { background: #6489ea; }
+    .chart-labels { display: flex; justify-content: space-around; color: #8994a6; font-size: 9px; padding: 7px 0 0; }
+    .legend { display: flex; gap: 14px; color: var(--muted); font-size: 10px; }
+    .legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+    .blocker-list { display: flex; flex-direction: column; gap: 14px; }
+    .blocker-row { display: grid; grid-template-columns: 1fr 36px; gap: 7px 10px; align-items: center; }
+    .blocker-name { font-size: 11px; font-weight: 600; color: #46546b; }
+    .blocker-count { color: var(--muted); text-align: right; font-size: 10px; }
+    .progress { grid-column: 1 / -1; height: 5px; background: #f0f2f6; border-radius: 8px; overflow: hidden; }
+    .progress span { display: block; height: 100%; background: #6a8ce9; border-radius: inherit; }
+    .table-card { overflow: hidden; }
+    .table-tools { display: flex; gap: 8px; align-items: center; }
+    .select { color: #53627a; border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; background: white; font-size: 10px; outline: 0; }
+    .table-wrap { width: 100%; overflow: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 760px; }
+    th { text-align: left; background: #fafbfd; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: #818da0; font-size: 9px; text-transform: uppercase; letter-spacing: .55px; font-weight: 700; padding: 10px 14px; white-space: nowrap; }
+    td { padding: 12px 14px; border-bottom: 1px solid #eff1f5; font-size: 11px; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    tbody tr { cursor: pointer; transition: background .12s; }
+    tbody tr:hover { background: #f8faff; }
+    .loan-id { font-size: 10px; color: #8a96a7; margin-top: 2px; }
+    .borrower { font-weight: 680; color: #263852; }
+    .risk { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; font-size: 9px; font-weight: 750; padding: 4px 8px; }
+    .risk:before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .risk-critical, .risk-high { color: var(--red); background: var(--red-soft); }
+    .risk-medium { color: var(--amber); background: var(--amber-soft); }
+    .risk-low { color: var(--green); background: var(--green-soft); }
+    .status { color: #53627a; }
+    .muted { color: var(--muted); }
+    .owner-mini { display: inline-flex; align-items: center; gap: 6px; }
+    .tiny-avatar { width: 22px; height: 22px; display: inline-grid; place-items: center; border-radius: 50%; background: #edf1f8; color: #566984; font-size: 8px; font-weight: 750; }
+    .issue-pill { color: #56647a; background: #f2f4f7; border-radius: 5px; padding: 4px 7px; font-size: 9px; }
+    .detail-grid { grid-template-columns: minmax(0, 1.5fr) minmax(280px, .8fr); align-items: start; }
+    .loan-banner { padding: 20px; margin-bottom: 15px; display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+    .loan-person { font-size: 20px; font-weight: 750; letter-spacing: -.4px; }
+    .loan-meta { display: flex; flex-wrap: wrap; gap: 7px 16px; margin-top: 9px; font-size: 10px; color: var(--muted); }
+    .loan-meta b { color: #4a5870; font-weight: 650; }
+    .score-box { min-width: 155px; text-align: right; }
+    .score-num { font-size: 29px; font-weight: 780; color: var(--red); letter-spacing: -1px; }
+    .score-caption { color: var(--muted); font-size: 10px; }
+    .detail-tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 19px; gap: 21px; }
+    .detail-tabs button { border: 0; padding: 12px 0; color: var(--muted); background: transparent; border-bottom: 2px solid transparent; font-size: 11px; }
+    .detail-tabs button.active { color: var(--blue); border-color: var(--blue); font-weight: 700; }
+    .tab-panel { padding: 18px 19px; }
+    .issue { border: 1px solid var(--line); border-radius: 10px; padding: 13px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
+    .issue-icon { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 8px; color: var(--amber); background: var(--amber-soft); flex: 0 0 27px; }
+    .issue h4 { font-size: 11px; margin: 0 0 4px; }
+    .issue p { font-size: 10px; color: var(--muted); margin: 0; }
+    .issue .issue-action { margin-left: auto; align-self: center; }
+    .timeline { margin: 4px 0 0 7px; padding-left: 17px; border-left: 1px solid #dfe5ef; }
+    .timeline-item { position: relative; padding: 0 0 19px 6px; }
+    .timeline-item:before { content: ""; position: absolute; width: 7px; height: 7px; left: -21px; top: 4px; border-radius: 50%; background: #8ea6d9; border: 2px solid white; box-shadow: 0 0 0 1px #8ea6d9; }
+    .timeline-item strong { font-size: 10px; }
+    .timeline-item p { color: var(--muted); margin: 3px 0 0; font-size: 9px; }
+    .side-stat { padding: 16px 17px; margin-bottom: 12px; }
+    .side-stat h3 { margin: 0 0 11px; font-size: 12px; }
+    .stat-line { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #f0f2f6; font-size: 10px; color: var(--muted); }
+    .stat-line strong { color: #3a4960; font-weight: 650; text-align: right; }
+    .disclaimer { background: #f9fafc; border: 1px solid #edf0f5; border-radius: 8px; padding: 10px; font-size: 9px; color: #6d7b91; margin-top: 11px; }
+    .check-row, .action-row, .integration-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #eff1f5; padding: 13px 18px; }
+    .check-row:last-child, .action-row:last-child, .integration-row:last-child { border-bottom: 0; }
+    .check-icon { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--blue); background: var(--blue-soft); }
+    .check-main, .action-main, .integration-main { min-width: 0; flex: 1; }
+    .check-main strong, .action-main strong, .integration-main strong { font-size: 11px; display: block; }
+    .check-main p, .action-main p, .integration-main p { color: var(--muted); font-size: 9px; margin: 3px 0 0; }
+    .badge { display: inline-block; padding: 4px 7px; border-radius: 5px; font-size: 9px; font-weight: 700; background: #f1f3f7; color: #657187; white-space: nowrap; }
+    .badge.good { background: var(--green-soft); color: var(--green); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); }
+    .badge.bad { background: var(--red-soft); color: var(--red); }
+    .badge.blue { background: var(--blue-soft); color: #5272c3; }
+    .review-panel { background: #fffaf1; border: 1px solid #f4e3c2; padding: 13px; border-radius: 10px; margin-top: 12px; }
+    .review-panel strong { font-size: 10px; }
+    .review-panel p { margin: 5px 0 11px; color: #7e6a4d; font-size: 9px; }
+    .inline-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .empty-state { text-align: center; padding: 45px 20px; color: var(--muted); font-size: 12px; }
+    .empty-state strong { display: block; color: #40506a; margin-bottom: 5px; }
+    .report-highlight { padding: 20px; background: linear-gradient(120deg, #f4f7ff, #f0fbf9); border: 1px solid #e4ebf6; border-radius: 12px; margin-bottom: 16px; }
+    .report-highlight .big { font-size: 28px; font-weight: 780; color: var(--navy2); letter-spacing: -1px; }
+    .report-highlight p { margin: 4px 0 0; font-size: 10px; color: var(--muted); }
+    .setting-row { padding: 14px 18px; border-bottom: 1px solid #eff1f5; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .setting-row:last-child { border-bottom: 0; }
+    .setting-row strong { display: block; font-size: 11px; }
+    .setting-row p { margin: 3px 0 0; color: var(--muted); font-size: 9px; }
+    .toggle { border: 0; width: 34px; height: 19px; border-radius: 20px; background: #cbd3df; padding: 2px; transition: .15s; }
+    .toggle:after { content: ""; display: block; background: white; width: 15px; height: 15px; border-radius: 50%; transition: .15s; box-shadow: 0 1px 2px #667; }
+    .toggle.on { background: var(--teal); }
+    .toggle.on:after { transform: translateX(15px); }
+    .toggle:disabled { opacity: .55; cursor: not-allowed; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; background: #203c67; color: white; padding: 12px 16px; border-radius: 9px; box-shadow: 0 10px 30px #13294a3b; font-size: 11px; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .modal-backdrop { position: fixed; inset: 0; display: none; place-items: center; z-index: 20; padding: 20px; background: rgba(16, 29, 49, .42); }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(460px, 100%); background: white; border-radius: 14px; box-shadow: 0 24px 80px #10213b44; padding: 22px; }
+    .modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 17px; }
+    .modal h2 { font-size: 17px; margin: 0; }
+    .modal p { color: var(--muted); font-size: 10px; margin: 5px 0 0; }
+    .close-x { border: 0; background: transparent; color: #748198; font-size: 20px; padding: 0 3px; }
+    .field { display: block; margin: 12px 0; font-size: 10px; font-weight: 650; color: #53627a; }
+    .field input, .field select, .field textarea { display: block; width: 100%; margin-top: 5px; border: 1px solid #dfe5ee; border-radius: 7px; padding: 9px; outline: 0; color: var(--ink); background: white; font-size: 11px; }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .mobile-menu { display: none; }
+
+    @media (max-width: 1050px) {
+      .sidebar { width: 210px; flex-basis: 210px; }
+      .content { padding: 22px 20px 40px; }
+      .topbar { padding: 0 20px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 15; width: 245px; transform: translateX(-100%); transition: transform .2s; box-shadow: 10px 0 30px #15243b22; }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu { display: inline-grid; place-items: center; }
+      .topbar { height: 58px; padding: 0 13px; gap: 9px; }
+      .content { padding: 17px 13px 32px; }
+      .search input { width: min(36vw, 190px); }
+      .crumb { display: none; }
+      .page-head { flex-direction: column; }
+      .head-actions { width: 100%; }
+      .head-actions .btn { flex: 1; }
+      .metrics { gap: 9px; }
+      .metric { min-height: 111px; padding: 13px; }
+      .metric-value { font-size: 22px; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .loan-banner { flex-direction: column; }
+      .score-box { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">D<i style="font-style:normal;font-size:10px">AI</i></div>
+      <div><div class="brand-name">DecisionAI</div><div class="brand-sub">Mortgage operations intelligence</div></div>
+    </div>
+    <div class="nav-label">Workspace</div>
+    <button class="nav-link active" data-page="overview"><span class="nav-ico">▦</span>Overview</button>
+    <button class="nav-link" data-page="pipeline"><span class="nav-ico">▤</span>Loan pipeline</button>
+    <button class="nav-link" data-page="actions"><span class="nav-ico">☑</span>Action queue<span class="nav-count" id="nav-actions">4</span></button>
+    <button class="nav-link" data-page="reviews"><span class="nav-ico">◎</span>Human review<span class="nav-count" id="nav-reviews">3</span></button>
+    <div class="nav-label">Manage</div>
+    <button class="nav-link" data-page="guidelines"><span class="nav-ico">▧</span>Guideline checks</button>
+    <button class="nav-link" data-page="integrations"><span class="nav-ico">⇄</span>Integrations</button>
+    <button class="nav-link" data-page="reports"><span class="nav-ico">▥</span>Pilot reporting</button>
+    <button class="nav-link" data-page="settings"><span class="nav-ico">⚙</span>Configuration</button>
+    <div class="side-bottom">
+      <div class="pilot-card"><strong><span class="pilot-dot"></span>Pilot environment</strong><p>Northstar Community Bank<br>Sample data · No live borrower records</p></div>
+      <div class="profile"><div class="avatar">JM</div><div><div class="profile-name">Jordan Miller</div><div class="profile-role">Operations manager</div></div></div>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="icon-button mobile-menu" id="menu-button" aria-label="Open menu">☰</button>
+        <div class="crumb">Northstar Community Bank <span style="padding:0 7px;color:#c1c8d3">/</span><strong id="crumb-current">Overview</strong></div>
+      </div>
+      <div class="top-actions">
+        <label class="search"><span>⌕</span><input id="global-search" type="search" placeholder="Search loans or borrowers"></label>
+        <button class="icon-button" id="notification-button" title="Notifications" aria-label="Notifications">♧<i class="notify-dot"></i></button>
+        <div class="avatar">JM</div>
+      </div>
+    </header>
+    <div class="content">
+      <div id="view"></div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+  let loans = [
+    { id:"LN-48291", name:"Avery Bennett", initials:"AB", product:"Conventional · Purchase", amount:"$428,000", close:"Jun 18", closeIn:3, lock:"Jun 21", lockIn:6, risk:"Critical", score:87, confidence:"High", blocker:"Income verification", owner:"M. Chen", ownerInitials:"MC", team:"Processing", updated:"12 min ago", status:"Processing", issues:["Employment verification outstanding","Paystub evidence not refreshed"], check:"Human review required", program:"Fannie Mae · Standard", quality:"Current", actions:2 },
+    { id:"LN-48307", name:"Noah Williams", initials:"NW", product:"Conventional · Purchase", amount:"$365,500", close:"Jun 20", closeIn:5, lock:"Jun 27", lockIn:12, risk:"High", score:76, confidence:"Medium", blocker:"Unresolved conditions", owner:"R. Patel", ownerInitials:"RP", team:"Underwriting", updated:"38 min ago", status:"Underwriting", issues:["Condition open for 6 days","Bank statement page missing"], check:"Potential issue", program:"Freddie Mac · Home Possible", quality:"Current", actions:1 },
+    { id:"LN-48144", name:"Mia Thompson", initials:"MT", product:"Conventional · Refinance", amount:"$512,000", close:"Jun 24", closeIn:9, lock:"Jul 02", lockIn:17, risk:"High", score:71, confidence:"High", blocker:"Title review", owner:"J. Ortiz", ownerInitials:"JO", team:"Closing", updated:"1 hr ago", status:"Closing prep", issues:["Title commitment needs review"], check:"No potential issue identified", program:"Fannie Mae · Standard", quality:"Current", actions:1 },
+    { id:"LN-48418", name:"Ethan Parker", initials:"EP", product:"Conventional · Purchase", amount:"$298,000", close:"Jun 25", closeIn:10, lock:"Jun 30", lockIn:15, risk:"Medium", score:58, confidence:"Medium", blocker:"Appraisal status", owner:"K. Lewis", ownerInitials:"KL", team:"Processing", updated:"2 hrs ago", status:"Processing", issues:["Appraisal update pending"], check:"Insufficient data", program:"Freddie Mac · Standard", quality:"1 field stale", actions:1 },
+    { id:"LN-48092", name:"Isla Morgan", initials:"IM", product:"Conventional · Purchase", amount:"$390,000", close:"Jun 28", closeIn:13, lock:"Jul 05", lockIn:20, risk:"Medium", score:52, confidence:"High", blocker:"Borrower documents", owner:"M. Chen", ownerInitials:"MC", team:"Processing", updated:"3 hrs ago", status:"Processing", issues:["Updated asset statement requested"], check:"No potential issue identified", program:"Fannie Mae · Standard", quality:"Current", actions:1 },
+    { id:"LN-47981", name:"Lucas Reed", initials:"LR", product:"Conventional · Purchase", amount:"$342,000", close:"Jul 01", closeIn:16, lock:"Jul 08", lockIn:23, risk:"Low", score:28, confidence:"High", blocker:"None identified", owner:"A. Brooks", ownerInitials:"AB", team:"Processing", updated:"4 hrs ago", status:"Clear to close", issues:["No active blocker"], check:"No potential issue identified", program:"Freddie Mac · Standard", quality:"Current", actions:0 },
+    { id:"LN-47830", name:"Harper Scott", initials:"HS", product:"Conventional · Refinance", amount:"$276,000", close:"Jul 03", closeIn:18, lock:"Jul 10", lockIn:25, risk:"Low", score:22, confidence:"High", blocker:"None identified", owner:"R. Patel", ownerInitials:"RP", team:"Underwriting", updated:"Yesterday", status:"Approved", issues:["No active blocker"], check:"No potential issue identified", program:"Fannie Mae · Standard", quality:"Current", actions:0 }
+  ];
+
+  let actions = [
+    { id:"ACT-1092", loan:"LN-48291", title:"Complete employment verification", detail:"Close in 3 days · income evidence gap", owner:"M. Chen", due:"Today, 2:00 PM", priority:"Critical", status:"Open" },
+    { id:"ACT-1088", loan:"LN-48307", title:"Review outstanding condition", detail:"Condition has been open for 6 days", owner:"R. Patel", due:"Today, 4:00 PM", priority:"High", status:"Open" },
+    { id:"ACT-1082", loan:"LN-48144", title:"Resolve title commitment review", detail:"Closing prep · title clearance pending", owner:"J. Ortiz", due:"Tomorrow", priority:"High", status:"In progress" },
+    { id:"ACT-1074", loan:"LN-48418", title:"Refresh appraisal status", detail:"Source data is stale · confirm latest status", owner:"K. Lewis", due:"Tomorrow", priority:"Medium", status:"Open" }
+  ];
+
+  let reviews = [
+    { id:"REV-204", loan:"LN-48291", title:"Employment evidence needs review", detail:"Income verification is outstanding; source freshness confirmed.", trigger:"Evidence gap", source:"Fannie Mae · Standard", age:"18 min" },
+    { id:"REV-198", loan:"LN-48307", title:"Potential guideline issue", detail:"Condition and asset evidence may conflict; validate supporting pages.", trigger:"Potential deviation", source:"Freddie Mac · Home Possible", age:"1 hr" },
+    { id:"REV-187", loan:"LN-48418", title:"Scenario check not completed", detail:"Appraisal status is stale; automated screening paused pending refresh.", trigger:"Stale data", source:"Freddie Mac · Standard", age:"3 hrs" }
+  ];
+
+  let guidelineChecks = [
+    { loan:"LN-48291", name:"Income evidence completeness", gse:"Fannie Mae · Standard", state:"Human review required", style:"warn", evidence:"2 of 3 expected items linked", version:"Pilot check v0.3 · effective date verified" },
+    { loan:"LN-48307", name:"Asset documentation screen", gse:"Freddie Mac · Home Possible", state:"Potential issue", style:"bad", evidence:"Statement page missing · 1 condition open", version:"Pilot check v0.2 · source reference available" },
+    { loan:"LN-48144", name:"Loan file completeness", gse:"Fannie Mae · Standard", state:"No potential issue identified", style:"good", evidence:"Required pilot evidence references present", version:"Pilot check v0.3 · effective date verified" },
+    { loan:"LN-48418", name:"Collateral status screen", gse:"Freddie Mac · Standard", state:"Insufficient data", style:"blue", evidence:"Appraisal status has not refreshed", version:"Not evaluated on stale input" },
+    { loan:"LN-48092", name:"Asset documentation screen", gse:"Fannie Mae · Standard", state:"No potential issue identified", style:"good", evidence:"Evidence references available", version:"Pilot check v0.3 · effective date verified" }
+  ];
+
+  let currentPage = "overview";
+  let selectedLoan = null;
+  let loanTab = "overview";
+  let reviewItems = [...reviews];
+  let doneActions = new Set();
+  let pipelineFilter = "All risks";
+  let query = "";
+  let showAllActions = false;
+  let apiReady = false;
+  let integrations = [];
+  let appSettings = {};
+  const view = document.getElementById("view");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const riskClass = r => `risk-${r.toLowerCase()}`;
+  const loanById = id => loans.find(l => l.id === id);
+  const toast = message => {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  };
+  async function api(path, options={}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
+    return payload;
+  }
+  async function loadMvpData() {
+    const [loanData, actionData, reviewData, checkData, integrationData, settingsData] = await Promise.all([
+      api("/api/loans"), api("/api/actions"), api("/api/reviews"), api("/api/guideline-checks"),
+      api("/api/integrations"), api("/api/settings"),
+    ]);
+    loans = loanData.items;
+    actions = actionData.items;
+    reviews = reviewData.items;
+    guidelineChecks = checkData.items;
+    integrations = integrationData.items;
+    appSettings = settingsData.items;
+    doneActions = new Set(actions.filter(a => a.status === "Resolved").map(a => a.id));
+    apiReady = true;
+  }
+  function showApiError(error) {
+    view.innerHTML = `${head("MVP service unavailable","Could not load DecisionAI","Start the local MVP server to use the application.")}<div class="card card-pad"><div class="issue"><div class="issue-icon">!</div><div><h4>Backend connection failed</h4><p>${esc(error.message)}. Start it with <code>python3 decisionai_server.py</code>, then reload this page. Do not enter real borrower data into a prototype or local demo.</p></div></div></div>`;
+  }
+  const pageTitle = {
+    overview:"Overview", pipeline:"Loan pipeline", loan:"Loan detail", actions:"Action queue",
+    reviews:"Human review", guidelines:"Guideline checks", integrations:"Integrations",
+    reports:"Pilot reporting", settings:"Configuration"
+  };
+  function head(eyebrow, title, subtitle, actionsHtml="") {
+    return `<div class="page-head"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><div class="subtitle">${subtitle}</div></div><div class="head-actions">${actionsHtml}</div></div>`;
+  }
+  function metric(label, value, foot, icon, color="") {
+    return `<div class="card metric"><div class="metric-top">${label}<span class="metric-icon ${color}">${icon}</span></div><div class="metric-value">${value}</div><div class="metric-foot">${foot}</div></div>`;
+  }
+  function loanRows(list) {
+    if (!list.length) return `<tr><td colspan="7"><div class="empty-state"><strong>No matching loans</strong>Try changing your search or filters.</div></td></tr>`;
+    return list.map(l => `<tr data-loan="${l.id}">
+      <td><span class="borrower">${l.name}</span><div class="loan-id">${l.id}</div></td>
+      <td><span class="risk ${riskClass(l.risk)}">${l.risk}</span></td>
+      <td><span class="issue-pill">${l.blocker}</span></td>
+      <td>${l.close}<div class="loan-id">${l.closeIn} days</div></td>
+      <td>${l.status}</td>
+      <td><span class="owner-mini"><i class="tiny-avatar">${l.ownerInitials}</i>${l.owner}</span></td>
+      <td class="muted">${l.updated}</td>
+    </tr>`).join("");
+  }
+  function tableCard(list, controls=true) {
+    return `<div class="card table-card">
+      <div class="card-pad" style="padding-bottom:13px"><div class="card-head" style="margin:0;align-items:center">
+        <div><div class="card-title">Loans needing attention</div><div class="card-description">${list.length} files in the current view · illustrative sample records</div></div>
+        ${controls ? `<div class="table-tools"><select class="select" id="risk-filter"><option>All risks</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select><button class="btn btn-sm" data-action="export">⇩ Export</button></div>` : ""}
+      </div></div>
+      <div class="table-wrap"><table><thead><tr><th>Borrower / loan</th><th>Risk</th><th>Primary blocker</th><th>Closing</th><th>Status</th><th>Owner</th><th>Updated</th></tr></thead><tbody>${loanRows(list)}</tbody></table></div>
+    </div>`;
+  }
+  function renderOverview() {
+    const filtered = filteredLoans();
+    return `${head("Tuesday, June 15, 2026","Good morning, Jordan","Here’s your mortgage pipeline at a glance.",`<button class="btn" data-action="refresh">↻ Refresh data</button><button class="btn btn-primary" data-nav="pipeline">View pipeline <span>→</span></button>`)}
+      <div class="grid metrics">
+        ${metric("Active pipeline",String(loans.length),"Synthetic sample loans","▤")}
+        ${metric("High / critical risk",String(loans.filter(l=>["High","Critical"].includes(l.risk)).length),`${loans.filter(l=>["High","Critical"].includes(l.risk)&&l.closeIn<=7).length} close within 7 days`,"⚑","red")}
+        ${metric("Human reviews pending",String(reviewItems.length),"Awaiting authorized review","◎","amber")}
+        ${metric("Actions due today",String(actions.filter(a=>a.due.startsWith("Today")&&a.status!=="Resolved").length),"Based on open sample actions","☑","teal")}
+      </div>
+      <div class="grid two-col">
+        <section class="card card-pad">
+          <div class="card-head"><div><div class="card-title">Pipeline risk trend</div><div class="card-description">Open high and critical files · illustrative pilot view</div></div><div class="segmented" id="chart-period"><button class="selected" data-period="7d">7 days</button><button data-period="30d">30 days</button></div></div>
+          <div class="risk-chart" id="risk-chart">${bars("7d")}</div>
+          <div class="chart-labels"><span>Jun 09</span><span>Jun 10</span><span>Jun 11</span><span>Jun 12</span><span>Jun 13</span><span>Jun 14</span><span>Today</span></div>
+          <div class="legend" style="margin-top:13px"><span><i style="background:#d8e2fa"></i>High risk</span><span><i style="background:#6489ea"></i>Critical risk</span></div>
+        </section>
+        <section class="card card-pad">
+          <div class="card-head"><div><div class="card-title">Top blockers</div><div class="card-description">Across current active pipeline</div></div><button class="btn-link" data-nav="pipeline">View all →</button></div>
+          <div class="blocker-list">
+            ${blocker("Conditions outstanding",34,72)}
+            ${blocker("Income / employment verification",22,54)}
+            ${blocker("Asset documentation",19,45)}
+            ${blocker("Title / appraisal",14,33)}
+          </div>
+          <div class="disclaimer">Illustrative sample metrics. Pilot baselines and definitions require lender approval.</div>
+        </section>
+      </div>
+      ${tableCard(filtered)}
+      <div class="disclaimer" style="margin-top:13px">GSE screening and operational risk indicators are assistive only. They are not final underwriting or credit decisions and do not guarantee eligibility or compliance.</div>`;
+  }
+  function bars(period) {
+    const values = period === "30d" ? [[48,22],[55,25],[60,30],[54,25],[49,23],[43,19],[38,16]] : [[58,24],[52,27],[61,30],[48,19],[55,22],[42,17],[38,16]];
+    return values.map(v=>`<div class="bar-group"><div class="bar" style="height:${v[0]}%"></div><div class="bar deep" style="height:${v[1]}%"></div></div>`).join("");
+  }
+  function blocker(name,count,width) {
+    return `<div class="blocker-row"><div class="blocker-name">${name}</div><div class="blocker-count">${count}</div><div class="progress"><span style="width:${width}%"></span></div></div>`;
+  }
+  function filteredLoans() {
+    return loans.filter(l => (pipelineFilter === "All risks" || l.risk === pipelineFilter) &&
+      (!query || `${l.name} ${l.id} ${l.blocker} ${l.owner}`.toLowerCase().includes(query.toLowerCase())));
+  }
+  function renderPipeline() {
+    return `${head("Portfolio","Loan pipeline","Prioritize files by risk, closing date, and unresolved blocker.",`<button class="btn" data-action="refresh">↻ Refresh</button><button class="btn btn-primary" data-action="export">⇩ Export pipeline</button>`)}
+      <div class="grid metrics">
+        ${metric("Active loans",String(loans.length),"Synthetic local records","▤")}
+        ${metric("Critical risk",String(loans.filter(l=>l.risk==="Critical").length),"Sample risk classifications","⚑","red")}
+        ${metric("High risk",String(loans.filter(l=>l.risk==="High").length),"Sample risk classifications","↗","amber")}
+        ${metric("Data quality flags",String(loans.filter(l=>l.quality!=="Current").length),"Seeded stale-field cases","◷")}
+      </div>${tableCard(filteredLoans())}
+      <div class="disclaimer" style="margin-top:13px">Rows are fictional examples. Risk levels are operational prioritization signals, not predicted credit outcomes.</div>`;
+  }
+  function renderLoan() {
+    const l = loanById(selectedLoan) || loans[0];
+    selectedLoan = l.id;
+    const tabs = `<div class="detail-tabs"><button class="${loanTab==="overview"?"active":""}" data-tab="overview">Overview</button><button class="${loanTab==="checks"?"active":""}" data-tab="checks">Guideline screening</button><button class="${loanTab==="activity"?"active":""}" data-tab="activity">Activity history</button></div>`;
+    let panel = "";
+    if (loanTab === "overview") panel = `<div class="tab-panel">
+      <div class="card-title" style="margin-bottom:11px">Open blockers <span class="badge warn">${l.issues.length} items</span></div>
+      ${l.issues.map((issue,i)=>`<div class="issue"><div class="issue-icon">${i===0?"!":"⌕"}</div><div><h4>${issue}</h4><p>${i===0?`Source update ${l.updated} · assigned to ${l.owner}`:"Evidence link and current status require follow-up"}</p></div><button class="btn btn-sm issue-action" data-action="assign" data-loan="${l.id}">Assign</button></div>`).join("")}
+      <div class="card-title" style="margin:20px 0 10px">Recent activity</div>
+      <div class="timeline"><div class="timeline-item"><strong>Risk assessment updated</strong><p>${l.updated} · ${l.confidence} confidence based on available operational inputs</p></div><div class="timeline-item"><strong>Condition status synchronized</strong><p>Today, 9:42 AM · LOS source · status is current</p></div><div class="timeline-item"><strong>Guideline screen recorded</strong><p>Today, 9:18 AM · ${l.check} · pilot check version</p></div></div>
+    </div>`;
+    if (loanTab === "checks") {
+      const check = guidelineChecks.find(c=>c.loan===l.id) || guidelineChecks[0];
+      panel = `<div class="tab-panel"><div class="issue"><div class="issue-icon">◎</div><div><h4>${check.name}</h4><p>${check.gse} · ${check.version}</p></div><span class="badge ${check.style}">${check.state}</span></div>
+        <div class="card-title" style="margin:18px 0 9px">Evidence and source context</div>
+        <div class="stat-line"><span>Evidence status</span><strong>${check.evidence}</strong></div><div class="stat-line"><span>Scenario</span><strong>${l.program}</strong></div><div class="stat-line"><span>Source freshness</span><strong>${l.quality}</strong></div><div class="stat-line"><span>Check run</span><strong>Today, 9:18 AM · run #GSE-8831</strong></div>
+        <div class="review-panel"><strong>Assistive screening only</strong><p>This result is not an approval, denial, final underwriting decision, or guarantee of GSE eligibility or compliance. Validate evidence and exercise lender judgment.</p><div class="inline-actions"><button class="btn btn-sm" data-nav="reviews">Open review queue</button><button class="btn btn-sm" data-action="guideline-source">View source reference</button></div></div>
+      </div>`;
+    }
+    if (loanTab === "activity") panel = `<div class="tab-panel"><div class="timeline"><div class="timeline-item"><strong>Loan opened in DecisionAI</strong><p>Jun 08, 2026 · pilot source sync</p></div><div class="timeline-item"><strong>Initial underwriting submission</strong><p>Jun 10, 2026 · source record received</p></div><div class="timeline-item"><strong>Condition issued</strong><p>Jun 11, 2026 · source status synchronized</p></div><div class="timeline-item"><strong>Latest data refresh</strong><p>Today, 9:42 AM · LOS and DMS references checked</p></div><div class="timeline-item"><strong>Risk and check results appended</strong><p>Today, 10:03 AM · versioned results retained in history</p></div></div></div>`;
+    return `${head("Loan detail",l.name,`${l.id} · ${l.product}`,`<button class="btn" data-action="feedback" data-loan="${l.id}">Report result issue</button><button class="btn" data-nav="pipeline">← Back to pipeline</button><button class="btn btn-primary" data-action="assign" data-loan="${l.id}">＋ Create action</button>`)}
+      <div class="card loan-banner">
+        <div><div class="loan-person">${l.name} <span class="risk ${riskClass(l.risk)}" style="vertical-align:middle">${l.risk} risk</span></div><div class="loan-meta"><span>Loan <b>${l.id}</b></span><span>Amount <b>${l.amount}</b></span><span>Status <b>${l.status}</b></span><span>Owner <b>${l.owner}</b></span></div></div>
+        <div class="score-box"><div class="score-num">${l.score}<span style="font-size:12px;color:#9aa6b8"> / 100</span></div><div class="score-caption">${l.confidence} confidence · operational signal</div></div>
+      </div>
+      <div class="grid detail-grid"><div class="card">${tabs}${panel}</div>
+        <div><div class="card side-stat"><h3>Closing timeline</h3><div class="stat-line"><span>Scheduled close</span><strong>${l.close} · ${l.closeIn} days</strong></div><div class="stat-line"><span>Rate lock expires</span><strong>${l.lock} · ${l.lockIn} days</strong></div><div class="stat-line"><span>Last activity</span><strong>${l.updated}</strong></div><div class="stat-line"><span>Source freshness</span><strong>${l.quality}</strong></div></div>
+        <div class="card side-stat"><h3>Operational context</h3><div class="stat-line"><span>Primary blocker</span><strong>${l.blocker}</strong></div><div class="stat-line"><span>Guideline screen</span><strong>${l.check}</strong></div><div class="stat-line"><span>Open actions</span><strong>${l.actions}</strong></div><div class="stat-line"><span>Team</span><strong>${l.team}</strong></div><div class="disclaimer">Risk score prioritizes operations; it does not assess creditworthiness or determine loan eligibility.</div></div></div>
+      </div>`;
+  }
+  function renderActions() {
+    const active = actions.filter(a=>showAllActions || !doneActions.has(a.id));
+    return `${head("My workspace","Action queue","Work assigned issues, acknowledge alerts, and track resolution.",`<button class="btn" data-action="filter-actions">☷ Filters</button><button class="btn btn-primary" data-action="new-action">＋ New action</button>`)}
+      <div class="grid metrics">${metric("Open actions",active.length,"Across local action queue","☑","teal")}${metric("Critical priority",String(active.filter(a=>a.priority==="Critical").length),"Based on sample action priorities","⚑","red")}${metric("Due today",String(active.filter(a=>a.due.startsWith("Today")).length),"Based on entered due dates","◷","amber")}${metric("Resolved actions",String(doneActions.size),"Persisted local statuses","✓")}</div>
+      <div class="card table-card"><div class="card-pad"><div class="card-head" style="margin:0"><div><div class="card-title">Assigned work</div><div class="card-description">Acknowledging an alert does not resolve its underlying blocker.</div></div><select class="select" id="action-filter"><option>Open and in progress</option><option>All actions</option></select></div></div>
+      <div id="action-list">${active.map(actionRow).join("") || `<div class="empty-state"><strong>No actions in this view</strong>Choose “All actions” to see resolved work.</div>`}</div></div>
+      <div class="disclaimer" style="margin-top:13px">Actions are saved in the local SQLite demo database. No changes are written to an LOS or DMS.</div>`;
+  }
+  function actionRow(a) {
+    const l = loanById(a.loan);
+    return `<div class="action-row"><div class="check-icon">${a.priority==="Critical"?"!":"✓"}</div><div class="action-main"><strong>${esc(a.title)}</strong><p>${esc(a.loan)} · ${esc(l?.name || "Sample borrower")} · ${esc(a.detail)}</p></div><span class="badge ${a.priority==="Critical"?"bad":a.priority==="High"?"warn":"blue"}">${esc(a.priority)}</span><span class="muted" style="font-size:9px;min-width:80px">${esc(a.due)}</span><span class="owner-mini"><i class="tiny-avatar">${esc(a.owner.split(" ").map(x=>x[0]).join(""))}</i></span><button class="btn btn-sm" data-action="${a.status==="Resolved"?"reopen":"complete"}" data-id="${a.id}">${a.status==="Resolved"?"Reopen":"Resolve"}</button></div>`;
+  }
+  function renderReviews() {
+    return `${head("Underwriting governance","Human review queue","Review uncertain, unsupported, or potentially conflicting screening results.",`<button class="btn" data-action="filter-reviews">☷ Filter queue</button>`)}
+      <div class="grid metrics">${metric("Awaiting review",reviewItems.length,"Requires authorized reviewer","◎","amber")}${metric("Potential deviations",String(reviewItems.filter(r=>r.trigger==="Potential deviation").length),"Validate evidence and source","⚑","red")}${metric("Data quality cases",String(reviewItems.filter(r=>r.trigger==="Stale data").length),"Stale input · check paused","◷")}${metric("Disposition recorded","—","See local audit history","✓","teal")}</div>
+      <div class="card"><div class="card-pad"><div class="card-head" style="margin:0"><div><div class="card-title">Cases requiring human judgment</div><div class="card-description">Automated results remain unchanged when a human disposition is recorded.</div></div><span class="badge warn">Assistive screening only</span></div></div>
+      ${reviewItems.length ? reviewItems.map(reviewRow).join("") : `<div class="empty-state"><strong>Review queue clear</strong>No sample cases are waiting for review.</div>`}
+      </div>
+      <div class="disclaimer" style="margin-top:13px">A reviewer disposition is not itself a loan approval, denial, or exception decision. Qualified lender staff remain accountable for underwriting judgments.</div>`;
+  }
+  function reviewRow(r) {
+    return `<div class="check-row"><div class="check-icon">◎</div><div class="check-main"><strong>${r.title}</strong><p>${r.loan} · ${r.source} · ${r.detail}</p><p style="color:#9a7a4c">Trigger: ${r.trigger} · Added ${r.age} ago</p></div><span class="badge warn">${r.trigger}</span><button class="btn btn-sm btn-primary" data-action="review" data-id="${r.id}">Review case</button></div>`;
+  }
+  function renderGuidelines() {
+    return `${head("Governed screening","Guideline checks","Versioned, evidence-linked screening for lender-approved pilot scenarios.",`<button class="btn" data-action="guideline-history">◷ Version history</button><button class="btn btn-primary" data-action="guideline-config">＋ Configure check</button>`)}
+      <div class="grid metrics">${metric("Pilot checks enabled","0","No real GSE checks executed","▧")}${metric("Authoritative sources","Not configured","No live GSE content source","✓","amber")}${metric("Sample results",String(guidelineChecks.length),"Inert fixtures only","◎","amber")}${metric("Rule execution","Disabled","Until lender governance approves","—")}
+      </div><div class="card table-card"><div class="card-pad"><div class="card-head" style="margin:0"><div><div class="card-title">Recent screening results</div><div class="card-description">Each check includes source, version, evidence references, and a non-decisional outcome.</div></div><select class="select" id="gse-filter"><option>All results</option><option>Needs review</option><option>Clear screen</option></select></div></div>
+      <div id="guideline-list">${guidelineChecks.map(checkRow).join("")}</div></div>
+      <div class="disclaimer" style="margin-top:13px"><b>Important:</b> Screening results are not final underwriting decisions and do not guarantee GSE eligibility or compliance. Guideline content and source access must be lender-approved.</div>`;
+  }
+  function checkRow(c) {
+    const l=loanById(c.loan);
+    return `<div class="check-row"><div class="check-icon">▧</div><div class="check-main"><strong>${c.name}</strong><p>${c.loan} · ${l?.name || "Sample loan"} · ${c.gse}</p><p>${c.evidence} · ${c.version}</p></div><span class="badge ${c.style}">${c.state}</span><button class="btn btn-sm" data-loan="${c.loan}" data-action="open-loan">Open file</button></div>`;
+  }
+  function renderIntegrations() {
+    return `${head("Data connections","Integrations","Connect existing lender systems without replacing the LOS or document platform.",`<button class="btn" data-action="data-map">View field mapping</button><button class="btn btn-primary" data-action="connect">＋ Add connection</button>`)}
+      <div class="grid metrics">${metric("Configured connectors","0","No live LOS / DMS connector","⇄","amber")}${metric("Last successful sync","—","No external source connected","↻")}${metric("Seeded loans",String(loans.length),"Local sample data only","⚑","amber")}${metric("Write-back","Disabled","No source system configured","⊘")}
+      </div><div class="card"><div class="card-pad"><div class="card-head" style="margin:0"><div><div class="card-title">System connections</div><div class="card-description">Connector setup drafts do not connect to a lender system or store credentials.</div></div><span class="badge warn">Not connected</span></div></div>
+      ${integrations.length ? integrations.map(i=>integrationRow(i.role==="LOS"?"Loan origination system":"Document management system",`${i.role} · ${i.dataScope || "No data scope provided"}`,i.status,i.name,"warn",i.role)).join("") : `<div class="empty-state"><strong>No LOS or DMS connected</strong>Create a connection draft after the lender selects a vendor, interface, and approved data scope.</div>`}
+      </div><div class="grid two-col" style="margin-top:16px"><div class="card card-pad"><div class="card-title">Data quality and freshness</div><div class="card-description" style="margin-bottom:14px">These flags describe seeded examples, not synchronized lender data.</div>${blocker("Missing required field",0,0)}<div style="height:12px"></div>${blocker("Stale source status",loans.filter(l=>l.quality!=="Current").length,loans.filter(l=>l.quality!=="Current").length?25:0)}<div style="height:12px"></div>${blocker("Potential source conflict",0,0)}</div><div class="card card-pad"><div class="card-title">Sync activity</div><div class="card-description" style="margin-bottom:14px">No LOS or DMS connection is configured.</div><div class="empty-state" style="padding:25px 10px"><strong>No external sync activity</strong>The visible loans are local synthetic fixtures. A connector draft does not perform synchronization.</div></div></div>
+      <div class="disclaimer" style="margin-top:13px">Connector vendors, interfaces, allowed fields, identity, data access, refresh cadence, and any write-back behavior must be approved by the lender.</div>`;
+  }
+  function integrationRow(title,desc,state,detail,style,icon) {
+    return `<div class="integration-row"><div class="check-icon">${esc(icon)}</div><div class="integration-main"><strong>${esc(title)}</strong><p>${esc(desc)}</p><p>${esc(detail)}</p></div><span class="badge ${style}">${esc(state)}</span><button class="btn btn-sm" data-action="connection-detail">Details</button></div>`;
+  }
+  function renderReports() {
+    return `${head("Pilot measurement","Pilot reporting","Review operational outcomes with agreed cohort definitions and attribution caveats.",`<button class="btn" data-action="report-period">▦ Reporting period</button><button class="btn btn-primary" data-action="export-report">⇩ Export summary</button>`)}
+      <div class="report-highlight"><div class="eyebrow" style="color:#6280bd">Pilot outcome snapshot · illustrative values</div><div class="big">Baseline pending lender approval</div><p>Metrics below are sample placeholders. No measured improvement or revenue recovery is claimed.</p></div>
+      <div class="grid metrics">${metric("Missed close rate","—","Baseline/cohort not defined","◷")}${metric("Average condition age","—","Awaiting agreed source data","⌛")}${metric("Alert actioned within SLA","—","SLA requires lender approval","☑")}${metric("Manual review time","—","Measurement method TBD","⏱")}</div>
+      <div class="grid two-col"><div class="card card-pad"><div class="card-title">Pilot measurement checklist</div><div class="card-description" style="margin-bottom:12px">Agree these before interpreting outcomes</div>
+      ${checklist("Cohort and eligibility rules","Pilot sponsor + analytics owner")}${checklist("Baseline period and denominators","Lender data owner")}${checklist("Metric definitions and exclusions","Product + operations")}${checklist("Attribution and reporting caveats","Pilot steering group")}
+      </div><div class="card card-pad"><div class="card-title">Business impact inputs</div><div class="card-description" style="margin-bottom:12px">Estimates are separate from observed outcomes</div><div class="stat-line"><span>Exposure model</span><strong>Not configured</strong></div><div class="stat-line"><span>Approved revenue assumptions</span><strong>Pending lender input</strong></div><div class="stat-line"><span>Observed funding outcomes</span><strong>Awaiting pilot data</strong></div><div class="disclaimer">Reports must show cohort, denominator, missingness, source, and attribution limitations. Estimates are not guaranteed revenue or loss.</div></div></div>`;
+  }
+  function checklist(label,owner) {
+    return `<div class="setting-row" style="padding:11px 0"><div><strong>${label}</strong><p>${owner}</p></div><span class="badge warn">Needs definition</span></div>`;
+  }
+  function renderSettings() {
+    return `${head("Governance","Configuration","Manage approved pilot scope, thresholds, routing, and review boundaries.",`<button class="btn" data-action="audit">◷ Audit history</button><button class="btn btn-primary" data-action="save-settings">Save changes</button>`)}
+      <div class="grid two-col"><div class="card"><div class="card-pad"><div class="card-title">Pilot scope and guardrails</div><div class="card-description">Demo toggles persist locally; they do not enable live GSE checks or integrations.</div></div>
+        ${setting("GSE screening checks","Only approved, versioned pilot scenarios","gse_screening_enabled")}${setting("Route uncertain cases to human review","Unsupported, stale, conflicting, or ambiguous","human_review_required")}${setting("Enable LOS write-back","No write-back in current local MVP","los_writeback_enabled")}
+        <div class="setting-row"><div><strong>Supported programs</strong><p>Scope remains lender-approved and limited</p></div><button class="btn btn-sm" data-action="scope">Review scope</button></div>
+      </div><div class="card"><div class="card-pad"><div class="card-title">Operational thresholds</div><div class="card-description">Exact values require pilot-lender agreement.</div></div>
+        <div class="setting-row"><div><strong>Close-date risk window</strong><p>Trigger for near-close alerts</p></div><span class="badge warn">Not configured</span></div>
+        <div class="setting-row"><div><strong>Condition aging SLA</strong><p>Trigger for escalations</p></div><span class="badge warn">Not configured</span></div>
+        <div class="setting-row"><div><strong>Risk score thresholds</strong><p>Low / medium / high / critical bands</p></div><span class="badge warn">Not approved</span></div>
+        <div class="setting-row"><div><strong>Action routing</strong><p>Role, team, and escalation recipients</p></div><button class="btn btn-sm" data-action="routing">Configure</button></div>
+      </div></div>
+      <div class="card" style="margin-top:16px"><div class="card-pad"><div class="card-title">Governance and audit requirements</div><div class="card-description">Versioned changes retain prior state and approver context.</div></div>${setting("Require underwriting governance approval for check changes","Activation blocked until approved","underwriting_approval_required")}${setting("Retain immutable check and disposition history","Reruns append; prior outputs remain traceable","immutable_history")}${setting("Show data freshness and evidence limitations","Stale or incomplete data cannot display as clear","freshness_required")}</div>
+      <div class="disclaimer" style="margin-top:13px">Configuration changes are versioned locally. This MVP does not implement production security or live lender integrations.</div>`;
+  }
+  function setting(title,desc,key) {
+    const enabled=appSettings[key]?.value===true;
+    const editable=!["gse_screening_enabled","los_writeback_enabled","human_review_required","freshness_required"].includes(key);
+    const status=!editable?(key==="human_review_required"||key==="freshness_required"?" · required safety guardrail":" · unavailable in local MVP"):"";
+    return `<div class="setting-row"><div><strong>${title}</strong><p>${desc}${appSettings[key]?.version?` · v${appSettings[key].version}`:""}${status}</p></div><button class="toggle ${enabled?"on":""}" data-action="toggle" aria-label="${title}" aria-pressed="${enabled}" ${editable?"":"disabled"}></button></div>`;
+  }
+  function render() {
+    document.getElementById("crumb-current").textContent = pageTitle[currentPage] || "Overview";
+    document.querySelectorAll(".nav-link").forEach(n => n.classList.toggle("active", n.dataset.page === currentPage || (currentPage==="loan" && n.dataset.page==="pipeline")));
+    const actionCount=document.getElementById("nav-actions");
+    const reviewCount=document.getElementById("nav-reviews");
+    if(actionCount) actionCount.textContent=String(actions.filter(a=>a.status!=="Resolved").length);
+    if(reviewCount) reviewCount.textContent=String(reviewItems.length);
+    const renderers = { overview:renderOverview, pipeline:renderPipeline, loan:renderLoan, actions:renderActions, reviews:renderReviews, guidelines:renderGuidelines, integrations:renderIntegrations, reports:renderReports, settings:renderSettings };
+    view.innerHTML = renderers[currentPage]();
+    const filter = document.getElementById("risk-filter");
+    if (filter) { filter.value = pipelineFilter; filter.addEventListener("change", e=>{pipelineFilter=e.target.value; render();}); }
+    const actionFilter = document.getElementById("action-filter");
+    if (actionFilter) actionFilter.addEventListener("change", () => renderActionFilter(actionFilter.value));
+    const guidelineFilter = document.getElementById("gse-filter");
+    if (guidelineFilter) guidelineFilter.addEventListener("change", () => renderGuidelineFilter(guidelineFilter.value));
+  }
+  function renderActionFilter(value) {
+    showAllActions = value === "All actions";
+    const active = actions.filter(a => showAllActions || !doneActions.has(a.id));
+    const list = document.getElementById("action-list");
+    if (list) list.innerHTML = active.map(actionRow).join("") || `<div class="empty-state"><strong>No actions in this view</strong>Choose “All actions” to see resolved work.</div>`;
+  }
+  function renderGuidelineFilter(value) {
+    document.querySelectorAll("#guideline-list .check-row").forEach((el,i) => {
+      const c=guidelineChecks[i];
+      el.style.display = value==="Needs review" ? (c.style==="warn"||c.style==="bad"||c.style==="blue"?"":"none") : value==="Clear screen" ? (c.style==="good"?"":"none") : "";
+    });
+  }
+  function nav(page) {
+    currentPage = page;
+    if (page !== "loan") selectedLoan = selectedLoan || loans[0].id;
+    render();
+    document.getElementById("sidebar").classList.remove("open");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function openLoan(id) { selectedLoan=id || loans[0].id; loanTab="overview"; nav("loan"); }
+  function openModal(title,description,formHtml,submitLabel="Save") {
+    document.getElementById("modal-content").innerHTML = `<div class="modal-head"><div><h2>${title}</h2><p>${description}</p></div><button class="close-x" data-action="close-modal" aria-label="Close">×</button></div>${formHtml}<div class="modal-footer"><button class="btn" data-action="close-modal">Cancel</button><button class="btn btn-primary" data-action="modal-submit">${submitLabel}</button></div>`;
+    document.getElementById("modal-backdrop").classList.add("open");
+  }
+  function closeModal() { document.getElementById("modal-backdrop").classList.remove("open"); }
+  function modalInfo(title,description,content) {
+    openModal(title,description,`<div style="font-size:11px;color:#56647a;line-height:1.7">${content}</div>`,"Got it");
+  }
+  async function handleAction(action, target) {
+    const id=target.dataset.id;
+    switch(action) {
+      case "refresh": {
+        try {
+          await loadMvpData();
+          render();
+          toast("Local MVP data refreshed · no external lender system was queried");
+        } catch(error) { toast(error.message); }
+        break;
+      }
+      case "export": toast("Prototype export preview · no file was generated"); break;
+      case "assign": {
+        const loan=loanById(target.dataset.loan || selectedLoan) || loans[0];
+        openModal("Create action",`Assign an operational follow-up for ${loan.id}.`,`
+          <label class="field">Action title<input id="modal-title" value="Follow up: ${esc(loan.blocker)}"></label>
+          <label class="field">Assign to<select id="modal-owner"><option>${esc(loan.owner)}</option><option>Jordan Miller</option><option>Underwriting team</option><option>Closing team</option></select></label>
+          <label class="field">Due date<select id="modal-due"><option>Today</option><option>Tomorrow</option><option>In 2 business days</option></select></label>
+          <label class="field">Notes<textarea id="modal-notes" placeholder="Add context for the assignee"></textarea></label>
+          <input type="hidden" id="modal-loan" value="${loan.id}">`,"Assign action");
+        break;
+      }
+      case "feedback": {
+        const loan=loanById(target.dataset.loan || selectedLoan) || loans[0];
+        openModal("Report a result issue",`Send feedback for ${loan.id}. Feedback will not change a score or check.`,`
+          <label class="field">Feedback category<select id="feedback-category"><option>incorrect data</option><option>incorrect rule/check</option><option>insufficient explanation</option><option>not actionable</option></select></label>
+          <label class="field">Details<textarea id="feedback-note" placeholder="Describe what should be investigated"></textarea></label>
+          <input type="hidden" id="feedback-loan" value="${loan.id}">`,"Submit feedback");
+        break;
+      }
+      case "new-action":
+        openModal("Create action","Add a sample operational follow-up.",`<label class="field">Loan<select id="modal-loan">${loans.map(l=>`<option value="${l.id}">${l.id} · ${l.name}</option>`).join("")}</select></label><label class="field">Action title<input id="modal-title" placeholder="Describe the next step"></label><label class="field">Assign to<select id="modal-owner"><option>M. Chen</option><option>R. Patel</option><option>J. Ortiz</option><option>Jordan Miller</option></select></label><label class="field">Due date<select id="modal-due"><option>Today</option><option>Tomorrow</option><option>In 2 business days</option></select></label>`,"Create action");
+        break;
+      case "complete": {
+        const a=actions.find(x=>x.id===id);
+        try {
+          await api(`/api/actions/${encodeURIComponent(id)}`, {method:"PATCH", body:JSON.stringify({status:"Resolved"})});
+          actions=(await api("/api/actions")).items;
+          doneActions=new Set(actions.filter(x=>x.status==="Resolved").map(x=>x.id));
+          render();
+          toast(`${a?.title || "Action"} resolved and saved locally`);
+        } catch(error) { toast(error.message); }
+        break;
+      }
+      case "reopen": {
+        try {
+          await api(`/api/actions/${encodeURIComponent(id)}`, {method:"PATCH", body:JSON.stringify({status:"Reopened"})});
+          actions=(await api("/api/actions")).items;
+          doneActions=new Set(actions.filter(x=>x.status==="Resolved").map(x=>x.id));
+          render();
+          toast("Action reopened");
+        } catch(error) { toast(error.message); }
+        break;
+      }
+      case "review": {
+        const item=reviewItems.find(x=>x.id===id);
+        if (!item) break;
+        const loan=loanById(item.loan);
+        openModal("Review screening case",`${item.loan} · ${item.source}`,`
+          <div class="review-panel" style="margin:0 0 12px"><strong>${esc(item.title)}</strong><p>${esc(item.detail)}</p><span class="badge warn">${esc(item.trigger)}</span></div>
+          <label class="field">Reviewer disposition<select id="review-disposition"><option>Need more evidence</option><option>Potential issue confirmed — follow up</option><option>No additional follow-up from this screen</option><option>Escalate for underwriting judgment</option></select></label>
+          <label class="field">Review note<textarea id="review-note" placeholder="Record rationale and next step"></textarea></label>
+          <div class="disclaimer">This records a reviewer disposition only. It does not approve, deny, or change the loan’s underwriting decision.</div>
+          <input type="hidden" id="modal-review-id" value="${item.id}">`,"Record disposition");
+        break;
+      }
+      case "open-loan": openLoan(target.dataset.loan); break;
+      case "guideline-source": modalInfo("Guideline source reference","Sample source metadata for a governed pilot check.",`<b>GSE:</b> ${loanById(selectedLoan)?.program || "Pilot scenario"}<br><b>Source version:</b> Pilot check v0.3<br><b>Effective date:</b> Sample only; lender governance must verify<br><b>Evidence:</b> References shown are fictional demo data.<br><br>Authoritative content access and permitted citation display require lender approval.`); break;
+      case "guideline-history": modalInfo("Version history","Append-only check history.",`<b>v0.3</b> · Active in sample view<br><b>v0.2</b> · Superseded, retained for audit<br><br>Version changes require underwriting governance approval and regression testing before activation.`); break;
+      case "guideline-config": modalInfo("Configure a pilot check","Rule execution is unavailable in this local MVP.",`A real check requires an approved scenario, authoritative source access, source/effective version, required data and evidence, tested outcomes, and a named underwriting reviewer. No check can be activated here.`); break;
+      case "connect": openModal("Add system connection","Save a connection draft without credentials. This does not connect to a lender system.",`<label class="field">System role<select id="integration-role"><option value="LOS">Loan origination system (LOS)</option><option value="DMS">Document management system (DMS)</option></select></label><label class="field">System / interface name<input id="integration-name" placeholder="To be selected with lender" required></label><label class="field">Authorized data scope<textarea id="integration-scope" placeholder="List fields and read permissions approved by lender"></textarea></label><div class="disclaimer">Do not enter credentials or sensitive borrower information. This form only saves a local planning draft.</div>`,"Save draft"); break;
+      case "connection-detail": modalInfo("Connection draft","This record does not represent a working connector.",`<b>Status:</b> Draft — not connected<br><b>External sync:</b> None<br><b>Write-back:</b> Disabled<br><br>Vendor, interface, refresh cadence, access, and source-of-truth rules must be agreed with the lender before integration work.`); break;
+      case "data-map": modalInfo("Field mapping","Illustrative canonical data mapping.",`Loan status · scheduled close · lock expiration · conditions · owner/team · appraisal/title status · verification state · DMS evidence references.<br><br>Exact field names, source ownership, validation, and refresh behavior are lender-specific and remain to be decided.`); break;
+      case "scope": modalInfo("Pilot scope","Supported checks remain intentionally limited.",`Only lender-approved GSE, product, and underwriting scenarios with verified source versions and validated inputs may be screened. Unsupported, ambiguous, stale, or conflicting cases are routed for review.`); break;
+      case "routing": modalInfo("Action routing","Sample routing configuration.",`Processor → borrower/document follow-up<br>Underwriting manager → ambiguous guideline screen<br>Closing team → title, appraisal, and close readiness<br><br>Actual ownership, recipients, SLAs, and escalation thresholds require lender approval.`); break;
+      case "audit": {
+        try {
+          const events=(await api("/api/audit")).items;
+          const lines=events.slice(0,12).map(e=>`${esc(new Date(e.createdAt).toLocaleString())} · ${esc(e.event)} · ${esc(e.objectType)} ${esc(e.objectId || "")}`).join("<br>");
+          modalInfo("Audit history","Local MVP audit events · latest first.",`${lines || "No events recorded yet."}<br><br>Production audit protection and retention require lender approval.`);
+        } catch(error) { toast(error.message); }
+        break;
+      }
+      case "save-settings": toast("Settings are versioned when toggles are changed"); break;
+      case "toggle": {
+        const map={
+          "GSE screening checks":"gse_screening_enabled",
+          "Route uncertain cases to human review":"human_review_required",
+          "Enable LOS write-back":"los_writeback_enabled",
+          "Require underwriting governance approval for check changes":"underwriting_approval_required",
+          "Retain immutable check and disposition history":"immutable_history",
+          "Show data freshness and evidence limitations":"freshness_required"
+        };
+        const key=map[target.getAttribute("aria-label")];
+        const value=!target.classList.contains("on");
+        if(!key){toast("This setting is informational only");break;}
+        try{
+          const result=await api("/api/settings",{method:"PATCH",body:JSON.stringify({values:{[key]:value}})});
+          appSettings=result.items;
+          target.classList.toggle("on",value);
+          target.setAttribute("aria-pressed",String(value));
+          toast("Setting saved with a new local version");
+        }catch(error){toast(error.message);}
+        break;
+      }
+      case "export-report": toast("Pilot summary preview · no measured outcome or file exported"); break;
+      case "report-period": modalInfo("Reporting period","Define before pilot measurement.",`Pilot cohort, baseline period, measurement window, metric denominators, exclusions, source data, and attribution limitations must be approved jointly by the lender and pilot team.`); break;
+      case "filter-actions": {
+        const open = document.getElementById("action-filter");
+        if(open){open.value=open.value==="All actions"?"Open and in progress":"All actions";open.dispatchEvent(new Event("change"));}
+        else toast("Action filters are available in the queue view");
+        break;
+      }
+      case "filter-reviews": toast("Showing all review triggers · use case cards to inspect details"); break;
+      case "close-modal": closeModal(); break;
+      case "modal-submit": {
+        const feedbackLoan=document.getElementById("feedback-loan")?.value;
+        if(feedbackLoan){
+          const category=document.getElementById("feedback-category").value;
+          const note=document.getElementById("feedback-note").value;
+          try{
+            await api("/api/feedback",{method:"POST",body:JSON.stringify({loan:feedbackLoan,category,note,resultType:"risk-or-guideline-screen"})});
+            closeModal();toast("Feedback recorded for investigation; results were not changed");
+          }catch(error){toast(error.message);}
+          break;
+        }
+        const integrationName=document.getElementById("integration-name")?.value;
+        if(integrationName){
+          const role=document.getElementById("integration-role").value;
+          const dataScope=document.getElementById("integration-scope").value;
+          try{
+            await api("/api/integration-drafts",{method:"POST",body:JSON.stringify({role,name:integrationName,dataScope})});
+            integrations=(await api("/api/integrations")).items;
+            closeModal();render();toast("Connection draft saved; no system was connected");
+          }catch(error){toast(error.message);}
+          break;
+        }
+        const reviewId=document.getElementById("modal-review-id")?.value;
+        if (reviewId) {
+          const item=reviewItems.find(x=>x.id===reviewId);
+          const disposition=document.getElementById("review-disposition").value;
+          const rationale=document.getElementById("review-note").value;
+          try{
+            await api(`/api/reviews/${encodeURIComponent(reviewId)}/disposition`,{method:"POST",body:JSON.stringify({disposition,rationale,actor:"Jordan Miller"})});
+            reviewItems=(await api("/api/reviews")).items;
+            closeModal(); render();
+            toast(`Disposition saved for ${item?.loan || "review case"} · original screen retained`);
+          }catch(error){toast(error.message);}
+          break;
+        }
+        const loanId=document.getElementById("modal-loan")?.value || loans[0].id;
+        const loan=loanById(loanId);
+        const title=document.getElementById("modal-title")?.value || "Follow-up action";
+        const owner=document.getElementById("modal-owner")?.value || "Jordan Miller";
+        const due=document.getElementById("modal-due")?.value || "Tomorrow";
+        try{
+          await api("/api/actions",{method:"POST",body:JSON.stringify({loan:loanId,title,detail:`Follow-up for ${loan?.blocker || "loan file"}`,owner,due,priority:loan?.risk || "Medium"})});
+          actions=(await api("/api/actions")).items;
+          closeModal(); currentPage="actions"; render(); toast("Action created and saved locally");
+        }catch(error){toast(error.message);}
+        break;
+      }
+    }
+  }
+  document.addEventListener("click", e=>{
+    const navButton=e.target.closest("[data-nav]");
+    if(navButton){nav(navButton.dataset.nav);return;}
+    const link=e.target.closest(".nav-link");
+    if(link){nav(link.dataset.page);return;}
+    const tab=e.target.closest("[data-tab]");
+    if(tab){loanTab=tab.dataset.tab;render();return;}
+    const period=e.target.closest("[data-period]");
+    if(period){document.querySelectorAll("[data-period]").forEach(b=>b.classList.toggle("selected",b===period));document.getElementById("risk-chart").innerHTML=bars(period.dataset.period);return;}
+    const action=e.target.closest("[data-action]");
+    if(action){handleAction(action.dataset.action,action);return;}
+    const row=e.target.closest("tr[data-loan]");
+    if(row){openLoan(row.dataset.loan);return;}
+  });
+  document.getElementById("global-search").addEventListener("input",e=>{
+    query=e.target.value.trim();
+    if(["overview","pipeline"].includes(currentPage)) render();
+    else if(query && /^[A-Z]{2}-\d+$/i.test(query)) {
+      const match=loans.find(l=>l.id.toLowerCase()===query.toLowerCase());
+      if(match) openLoan(match.id);
+    }
+  });
+  document.getElementById("notification-button").addEventListener("click",()=>nav("actions"));
+  document.getElementById("menu-button").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
+  document.getElementById("modal-backdrop").addEventListener("click",e=>{if(e.target.id==="modal-backdrop")closeModal();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+  render();
+  loadMvpData().then(render).catch(showApiError);
+</script>
+</body>
+</html>

@@ -11,6 +11,8 @@ python3 decisionai_server.py
 
 Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). The app binds to loopback only. Data and workflow changes are stored in `decisionai_local.sqlite3` in this folder. To use a different local database path or port, set `DECISIONAI_DB` or `DECISIONAI_PORT` before starting the server.
 
+The static click-through is also configured for Vercel via `vercel.json`. On a hosted static deployment, sample workflow changes use this browser's local storage; they are not sent to the local SQLite service or any lender system.
+
 Stop the server with Ctrl+C. The database is persistent across restarts. To start over, stop the server, remove only `decisionai_local.sqlite3`, and restart it; it will recreate the synthetic demo records. **Do not use destructive cleanup on a database containing data you need.**
 
 ## Current MVP capabilities

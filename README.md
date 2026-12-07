@@ -4,6 +4,10 @@ DecisionAI is a local mortgage-underwriting workflow prototype with a synthetic 
 
 > **Demo only:** Synthetic data only. No live lender systems, LOS/DMS connectors, or executable GSE guideline rules are configured. Do not enter real borrower data or use this prototype for lending decisions.
 
+## Click-through prototype
+
+The static click-through can be deployed on Vercel from this repository. In the hosted prototype, sample workflow changes are stored in the browser's local storage and do not reach lender systems.
+
 ## Run locally
 
 Requires Python 3.9 or later.

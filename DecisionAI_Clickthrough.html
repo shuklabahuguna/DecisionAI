@@ -339,6 +339,8 @@
   let apiReady = false;
   let integrations = [];
   let appSettings = {};
+  const hostedDemo = !["localhost", "127.0.0.1"].includes(location.hostname);
+  const hostedDemoStorageKey = "decisionai-hosted-demo-v1";
   const view = document.getElementById("view");
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const riskClass = r => `risk-${r.toLowerCase()}`;
@@ -350,7 +352,91 @@
     clearTimeout(window.toastTimer);
     window.toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
   };
+  function persistHostedDemo() {
+    if (!hostedDemo) return;
+    localStorage.setItem(hostedDemoStorageKey, JSON.stringify({
+      actions, reviews: reviewItems, integrations, appSettings, auditEvents: hostedAuditEvents,
+    }));
+  }
+  let hostedAuditEvents = [];
+  function loadHostedDemoState() {
+    const saved = JSON.parse(localStorage.getItem(hostedDemoStorageKey) || "null");
+    if (saved) {
+      if (Array.isArray(saved.actions)) actions = saved.actions;
+      if (Array.isArray(saved.reviews)) reviewItems = reviews = saved.reviews;
+      if (Array.isArray(saved.integrations)) integrations = saved.integrations;
+      if (saved.appSettings && typeof saved.appSettings === "object") appSettings = saved.appSettings;
+      if (Array.isArray(saved.auditEvents)) hostedAuditEvents = saved.auditEvents;
+    }
+    if (!Object.keys(appSettings).length) {
+      appSettings = Object.fromEntries([
+        ["gse_screening_enabled", false],
+        ["human_review_required", true],
+        ["los_writeback_enabled", false],
+        ["underwriting_approval_required", true],
+        ["immutable_history", true],
+        ["freshness_required", true],
+      ].map(([key, value]) => [key, { value, version: 1 }]));
+    }
+    doneActions = new Set(actions.filter(a => a.status === "Resolved").map(a => a.id));
+  }
+  function hostedDemoApi(path, options) {
+    const method = options.method || "GET";
+    const body = options.body ? JSON.parse(options.body) : {};
+    let payload;
+    if (method === "GET" && path === "/api/loans") payload = { items: loans };
+    else if (method === "GET" && path === "/api/actions") payload = { items: actions };
+    else if (method === "GET" && path === "/api/reviews") payload = { items: reviewItems };
+    else if (method === "GET" && path === "/api/guideline-checks") payload = { items: guidelineChecks, ruleExecutionEnabled: false };
+    else if (method === "GET" && path === "/api/integrations") payload = { items: integrations };
+    else if (method === "GET" && path === "/api/settings") payload = { items: appSettings };
+    else if (method === "GET" && path === "/api/audit") payload = { items: hostedAuditEvents };
+    else if (method === "POST" && path === "/api/actions") {
+      const id = `ACT-DEMO-${String(Date.now()).slice(-6)}`;
+      const action = { id, ...body, status: "Open" };
+      actions.unshift(action);
+      hostedAuditEvents.unshift({ createdAt: new Date().toISOString(), event: "action.created", objectType: "action", objectId: id });
+      payload = action;
+    } else if (method === "PATCH" && path.startsWith("/api/actions/")) {
+      const id = decodeURIComponent(path.slice("/api/actions/".length));
+      const action = actions.find(item => item.id === id);
+      if (!action) throw new Error("Action not found in this browser demo");
+      Object.assign(action, body);
+      hostedAuditEvents.unshift({ createdAt: new Date().toISOString(), event: "action.status_changed", objectType: "action", objectId: id });
+      payload = action;
+    } else if (method === "POST" && path.startsWith("/api/reviews/") && path.endsWith("/disposition")) {
+      const id = decodeURIComponent(path.slice("/api/reviews/".length, -"/disposition".length));
+      const item = reviewItems.find(review => review.id === id);
+      if (!item) throw new Error("Review case not found in this browser demo");
+      reviewItems = reviews = reviewItems.filter(review => review.id !== id);
+      hostedAuditEvents.unshift({ createdAt: new Date().toISOString(), event: "review.disposition_recorded", objectType: "review", objectId: id });
+      payload = { id, ...body, loan: item.loan };
+    } else if (method === "POST" && path === "/api/integration-drafts") {
+      const item = { id: `CONN-DEMO-${String(Date.now()).slice(-6)}`, ...body, status: "Draft — not connected" };
+      integrations.unshift(item);
+      payload = item;
+    } else if (method === "POST" && path === "/api/feedback") {
+      payload = { id: `FDBK-DEMO-${String(Date.now()).slice(-6)}`, ...body, status: "Recorded in this browser" };
+    } else if (method === "PATCH" && path === "/api/settings") {
+      const values = body.values || {};
+      if (values.gse_screening_enabled === true || values.los_writeback_enabled === true) {
+        throw new Error("Live GSE execution and LOS write-back are unavailable in this demo");
+      }
+      if (values.human_review_required === false || values.freshness_required === false) {
+        throw new Error("Required safety guardrails cannot be disabled");
+      }
+      for (const [key, value] of Object.entries(values)) {
+        appSettings[key] = { value, version: (appSettings[key]?.version || 0) + 1 };
+      }
+      payload = { items: appSettings };
+    } else {
+      throw new Error(`Unsupported browser-demo request: ${method} ${path}`);
+    }
+    persistHostedDemo();
+    return payload;
+  }
   async function api(path, options={}) {
+    if (hostedDemo) return hostedDemoApi(path, options);
     const response = await fetch(path, {
       ...options,
       headers: { "Content-Type": "application/json", ...(options.headers || {}) },
@@ -360,6 +446,12 @@
     return payload;
   }
   async function loadMvpData() {
+    if (hostedDemo) {
+      loadHostedDemoState();
+      apiReady = true;
+      persistHostedDemo();
+      return;
+    }
     const [loanData, actionData, reviewData, checkData, integrationData, settingsData] = await Promise.all([
       api("/api/loans"), api("/api/actions"), api("/api/reviews"), api("/api/guideline-checks"),
       api("/api/integrations"), api("/api/settings"),
@@ -495,7 +587,7 @@
       <div class="grid metrics">${metric("Open actions",active.length,"Across local action queue","☑","teal")}${metric("Critical priority",String(active.filter(a=>a.priority==="Critical").length),"Based on sample action priorities","⚑","red")}${metric("Due today",String(active.filter(a=>a.due.startsWith("Today")).length),"Based on entered due dates","◷","amber")}${metric("Resolved actions",String(doneActions.size),"Persisted local statuses","✓")}</div>
       <div class="card table-card"><div class="card-pad"><div class="card-head" style="margin:0"><div><div class="card-title">Assigned work</div><div class="card-description">Acknowledging an alert does not resolve its underlying blocker.</div></div><select class="select" id="action-filter"><option>Open and in progress</option><option>All actions</option></select></div></div>
       <div id="action-list">${active.map(actionRow).join("") || `<div class="empty-state"><strong>No actions in this view</strong>Choose “All actions” to see resolved work.</div>`}</div></div>
-      <div class="disclaimer" style="margin-top:13px">Actions are saved in the local SQLite demo database. No changes are written to an LOS or DMS.</div>`;
+      <div class="disclaimer" style="margin-top:13px">${hostedDemo ? "Actions in this hosted prototype are saved only in this browser. No changes are written to an LOS or DMS." : "Actions are saved in the local SQLite demo database. No changes are written to an LOS or DMS."}</div>`;
   }
   function actionRow(a) {
     const l = loanById(a.loan);
@@ -557,7 +649,7 @@
         <div class="setting-row"><div><strong>Action routing</strong><p>Role, team, and escalation recipients</p></div><button class="btn btn-sm" data-action="routing">Configure</button></div>
       </div></div>
       <div class="card" style="margin-top:16px"><div class="card-pad"><div class="card-title">Governance and audit requirements</div><div class="card-description">Versioned changes retain prior state and approver context.</div></div>${setting("Require underwriting governance approval for check changes","Activation blocked until approved","underwriting_approval_required")}${setting("Retain immutable check and disposition history","Reruns append; prior outputs remain traceable","immutable_history")}${setting("Show data freshness and evidence limitations","Stale or incomplete data cannot display as clear","freshness_required")}</div>
-      <div class="disclaimer" style="margin-top:13px">Configuration changes are versioned locally. This MVP does not implement production security or live lender integrations.</div>`;
+      <div class="disclaimer" style="margin-top:13px">${hostedDemo ? "Configuration changes are stored only in this browser. This prototype does not implement production security or live lender integrations." : "Configuration changes are versioned locally. This MVP does not implement production security or live lender integrations."}</div>`;
   }
   function setting(title,desc,key) {
     const enabled=appSettings[key]?.value===true;
